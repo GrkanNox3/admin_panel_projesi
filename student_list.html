@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Öğrenci Listesi ve Raporlar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-8 font-sans">
+    <div id="access-denied" class="hidden max-w-2xl mx-auto mt-20 bg-white p-8 rounded-xl shadow-lg text-center border-t-4 border-red-600">
+        <h1 class="text-3xl font-bold text-red-600 mb-4">Erişim Reddedildi!</h1>
+        <p class="text-slate-600 text-lg">Bu ekranı görüntülemek için gerekli yetkiye sahip değilsiniz. Lütfen Supervisor ile iletişime geçin.</p>
+        <button onclick="window.location.href='index.html'" class="mt-6 bg-slate-800 text-white px-6 py-2 rounded-lg">Ana Sayfaya Dön</button>
+    </div>
+
+    <div id="main-content" class="hidden max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <div class="flex justify-between items-center mb-8 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-slate-800">Öğrenci Listesi</h1>
+            <button onclick="window.location.href='index.html'" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg font-bold">Geri Dön</button>
+        </div>
+
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="bg-slate-800 text-white text-left">
+                    <th class="p-4">Öğrenci No</th>
+                    <th class="p-4">Ad Soyad</th>
+                    <th class="p-4">Sınıf</th>
+                    <th class="p-4">Durum</th>
+                    <th class="p-4 text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody id="student-table-body">
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="p-4 font-mono">2026001</td>
+                    <td class="p-4">Gürkan Yıldız</td>
+                    <td class="p-4">12-A</td>
+                    <td class="p-4 text-green-600 font-bold">Yüklendi</td>
+                    <td class="p-4 text-center"><button onclick="viewReport('Gürkan Yıldız', 'Anestezi Farmakolojisi Ödevi')" class="bg-blue-600 text-white px-4 py-1 rounded shadow">Raporu Gör</button></td>
+                </tr>
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="p-4 font-mono">2026002</td>
+                    <td class="p-4">Merve Ersoy</td>
+                    <td class="p-4">12-B</td>
+                    <td class="p-4 text-green-600 font-bold">Yüklendi</td>
+                    <td class="p-4 text-center"><button onclick="viewReport('Merve Ersoy', 'Saha Operasyon Raporu')" class="bg-blue-600 text-white px-4 py-1 rounded shadow">Raporu Gör</button></td>
+                </tr>
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="p-4 font-mono">2026003</td>
+                    <td class="p-4">Selim Can</td>
+                    <td class="p-4">11-A</td>
+                    <td class="p-4 text-red-600 font-bold">Bekliyor</td>
+                    <td class="p-4 text-center"><button onclick="alert('Bu öğrenci henüz ödev yüklemedi.')" class="bg-slate-400 text-white px-4 py-1 rounded shadow cursor-not-allowed">Raporu Gör</button></td>
+                </tr>
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="p-4 font-mono">2026004</td>
+                    <td class="p-4">Elif Doğan</td>
+                    <td class="p-4">12-A</td>
+                    <td class="p-4 text-green-600 font-bold">Yüklendi</td>
+                    <td class="p-4 text-center"><button onclick="viewReport('Elif Doğan', 'Anatomi Dönem Projesi')" class="bg-blue-600 text-white px-4 py-1 rounded shadow">Raporu Gör</button></td>
+                </tr>
+                <tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="p-4 font-mono">2026005</td>
+                    <td class="p-4">Okan Aras</td>
+                    <td class="p-4">10-C</td>
+                    <td class="p-4 text-green-600 font-bold">Yüklendi</td>
+                    <td class="p-4 text-center"><button onclick="viewReport('Okan Aras', 'Tıbbi Veri Analizi')" class="bg-blue-600 text-white px-4 py-1 rounded shadow">Raporu Gör</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="report-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white max-w-2xl w-full p-8 rounded-xl shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-2xl font-bold">&times;</button>
+            <h2 id="modal-title" class="text-2xl font-bold mb-4 text-blue-800 border-b pb-2"></h2>
+            <div class="bg-slate-50 p-6 rounded-lg border border-dashed border-slate-400 min-h-[200px]">
+                <p class="text-slate-700 italic">"Bu dosya Word'den HTML'e dönüştürülmüştür. Yapay Zeka (RAG) analizi ile sistem kayıtları doğrulanmıştır."</p>
+                <div id="modal-content" class="mt-4 text-slate-800 leading-relaxed"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let canSeeReports = false;
+
+        async function checkAccess() {
+            const currentRole = localStorage.getItem('currentRole');
+            
+            if (currentRole === 'supervisor') {
+                document.getElementById('main-content').style.display = 'block';
+                canSeeReports = true;
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:8000/api/admin/config/${currentRole}`);
+                const config = await response.json();
+                const canSeeList = config.data?.pages?.student_list || false;
+                canSeeReports = config.data?.pages?.reports || false;
+
+                if (canSeeList) {
+                    document.getElementById('main-content').style.display = 'block';
+                } else {
+                    document.getElementById('access-denied').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('access-denied').style.display = 'block';
+            }
+        }
+
+        function viewReport(name, title) {
+            const currentRole = localStorage.getItem('currentRole');
+            
+            if (currentRole !== 'supervisor' && !canSeeReports) {
+                alert("YETKİ REDDEDİLDİ: Öğrenci raporlarını görüntüleme yetkiniz yok! Lütfen Supervisor'dan izin isteyin.");
+                return;
+            }
+
+            document.getElementById('modal-title').innerText = `${name} - ${title}`;
+            document.getElementById('modal-content').innerText = "Öğrenci ödevini başarıyla sisteme yükledi. RabbitMQ RPC Consumer üzerinden log kaydı oluşturuldu. Word belgesi GrapesJS uyumlu hale getirildi.";
+            document.getElementById('report-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('report-modal').style.display = 'none';
+        }
+
+        checkAccess();
+    </script>
+</body>
+</html>

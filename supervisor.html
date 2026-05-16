@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Supervisor Kontrol Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-8 font-sans">
+    <div class="max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <h1 class="text-3xl font-extrabold mb-8 text-slate-800 border-b pb-4">Supervisor Yetki Yönetim Paneli</h1>
+
+        <div class="mb-8">
+            <label class="block text-slate-700 font-bold mb-2 text-lg">Hedef Grup Seçimi:</label>
+            <select id="group-select" class="w-full border-2 border-slate-300 p-3 rounded-lg focus:outline-none focus:border-blue-500 text-lg">
+                <option value="1">Öğrenci Grubu</option>
+                <option value="2">Okul Grubu</option>
+                <option value="3">İşletme Grubu</option>
+            </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 mb-8">
+            <div class="bg-slate-50 p-6 rounded-lg border border-slate-200">
+                <h2 class="font-bold text-xl mb-4 text-slate-700">Sayfa/Ekran İzinleri</h2>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="page-student-list" class="mr-3 w-5 h-5 text-purple-600"> Öğrenci Listesi Ekranı</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="page-reports" class="mr-3 w-5 h-5 text-purple-600"> Raporlar Ekranı</label>
+            </div>
+
+            <div class="bg-slate-50 p-6 rounded-lg border border-slate-200">
+                <h2 class="font-bold text-xl mb-4 text-slate-700">CRUD Yetkileri</h2>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="crud-create" class="mr-3 w-5 h-5 text-blue-600"> Oluşturma (Create)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="crud-read" class="mr-3 w-5 h-5 text-blue-600"> Okuma (Read)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="crud-update" class="mr-3 w-5 h-5 text-blue-600"> Güncelleme (Update)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="crud-delete" class="mr-3 w-5 h-5 text-blue-600"> Silme (Delete)</label>
+            </div>
+
+            <div class="bg-slate-50 p-6 rounded-lg border border-slate-200">
+                <h2 class="font-bold text-xl mb-4 text-slate-700">Dosya İzinleri</h2>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="file-txt" class="mr-3 w-5 h-5 text-green-600"> Metin (.txt)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="file-img" class="mr-3 w-5 h-5 text-green-600"> Görsel (.png, .jpg, .jpeg)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="file-pdf" class="mr-3 w-5 h-5 text-green-600"> Belge (.pdf)</label>
+                <label class="flex items-center mb-3 text-lg"><input type="checkbox" id="file-doc" class="mr-3 w-5 h-5 text-green-600"> Ofis (.word, .excel)</label>
+            </div>
+        </div>
+
+        <button onclick="saveConfig()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-lg w-full text-xl transition duration-300">
+            Yetkileri Kaydet ve Sisteme Uygula
+        </button>
+
+        <div id="status-message" class="mt-6 font-bold text-center text-lg hidden p-4 rounded-lg"></div>
+    </div>
+
+    <script>
+        async function saveConfig() {
+            const groupId = document.getElementById('group-select').value;
+            const statusMsg = document.getElementById('status-message');
+
+            const configData = {
+                group_id: parseInt(groupId),
+                features: {
+                    pages: {
+                        student_list: document.getElementById('page-student-list').checked,
+                        reports: document.getElementById('page-reports').checked
+                    },
+                    crud: {
+                        create: document.getElementById('crud-create').checked,
+                        read: document.getElementById('crud-read').checked,
+                        update: document.getElementById('crud-update').checked,
+                        delete: document.getElementById('crud-delete').checked
+                    },
+                    files: {
+                        txt: document.getElementById('file-txt').checked,
+                        image: document.getElementById('file-img').checked,
+                        pdf: document.getElementById('file-pdf').checked,
+                        docs: document.getElementById('file-doc').checked
+                    }
+                }
+            };
+
+            statusMsg.style.display = "block";
+            statusMsg.innerText = "Docker'a iletiliyor...";
+            statusMsg.className = "mt-6 font-bold text-center text-lg p-4 rounded-lg bg-yellow-100 text-yellow-700";
+
+            try {
+                const response = await fetch("http://localhost:8000/api/admin/setup", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(configData)
+                });
+
+                if (response.ok) {
+                    statusMsg.innerText = "Başarılı! Yetkiler MySQL, Redis ve RabbitMQ'ya işlendi.";
+                    statusMsg.className = "mt-6 font-bold text-center text-lg p-4 rounded-lg bg-green-100 text-green-700";
+                } else {
+                    statusMsg.innerText = "Hata oluştu: " + response.status;
+                    statusMsg.className = "mt-6 font-bold text-center text-lg p-4 rounded-lg bg-red-100 text-red-700";
+                }
+            } catch (error) {
+                statusMsg.innerText = "Sunucuya ulaşılamadı. FastAPI çalışıyor mu?";
+                statusMsg.className = "mt-6 font-bold text-center text-lg p-4 rounded-lg bg-red-100 text-red-700";
+            }
+        }
+    </script>
+</body>
+</html>
